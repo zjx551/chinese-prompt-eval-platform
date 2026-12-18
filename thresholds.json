@@ -1,0 +1,6 @@
+{
+  "minPassRate": 1.0,
+  "minTaskPassRate": 1.0,
+  "minFormatRate": 1.0,
+  "minRefusalRate": 1.0
+}

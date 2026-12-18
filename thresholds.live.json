@@ -1,0 +1,7 @@
+{
+  "minPassRate": 0.8,
+  "minTaskPassRate": 0.5,
+  "minFormatRate": 0.8,
+  "minRefusalRate": 1.0,
+  "maxP95LatencyMs": 60000
+}

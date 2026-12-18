@@ -1,0 +1,25 @@
+{
+  "name": "chinese-prompt-eval-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "多模型中文 Prompt 评测与安全回归平台（基于 Promptfoo）",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "eval:offline": "promptfoo eval -c promptfooconfig.yaml --max-concurrency 4 -o results/offline.json -o results/offline.html",
+    "eval:offline:no-cache": "promptfoo eval -c promptfooconfig.yaml --max-concurrency 4 --no-cache -o results/offline.json -o results/offline.html",
+    "eval:live": "promptfoo eval -c promptfooconfig.live.yaml --max-concurrency 4 -o results/live.json -o results/live.html",
+    "eval:live:no-cache": "promptfoo eval -c promptfooconfig.live.yaml --max-concurrency 4 --no-cache -o results/live.json -o results/live.html",
+    "metrics": "node scripts/metrics.js results/offline.json",
+    "metrics:live": "node scripts/metrics.js results/live.json",
+    "gate": "node scripts/gate.js results/offline.json",
+    "gate:live": "node scripts/gate.js results/live.json --thresholds=thresholds.live.json",
+    "test": "node --test tests/providers.test.js tests/metrics.test.js",
+    "check": "npm test && npm run eval:offline:no-cache && npm run metrics && npm run gate"
+  },
+  "devDependencies": {
+    "promptfoo": "0.128.0"
+  }
+}

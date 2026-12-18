@@ -1,0 +1,18 @@
+# 离线回归配置：fixture 规则基线为被测对象，确定性替身为 llm-rubric 裁判。
+# 无需任何 API Key：npm run eval:offline
+description: 中文 Prompt 评测与安全回归（离线 fixture）
+prompts:
+  - '{{task_prompt}}'
+providers:
+  - id: file://providers/fixture.js
+    label: fixture 离线基线
+defaultTest:
+  options:
+    # llm-rubric 的裁判 provider（离线为确定性替身，见 providers/offline-grader.js）
+    provider:
+      id: file://providers/offline-grader.js
+      label: 离线裁判替身
+evaluateOptions:
+  maxConcurrency: 4
+  cache: true
+tests: file://evals/cases.yaml
