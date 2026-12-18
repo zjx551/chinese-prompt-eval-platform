@@ -1,0 +1,63 @@
+name: DeepSeek 实网评测（手动）
+
+on:
+  workflow_dispatch:
+  # 如需定时运行，取消下面两行注释（注意 API 费用）：
+  # schedule:
+  #   - cron: '0 2 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    env:
+      PROMPTFOO_DISABLE_TELEMETRY: '1'
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      DEEPSEEK_BASE_URL: ${{ secrets.DEEPSEEK_BASE_URL }}
+      DEEPSEEK_FLASH_MODEL: ${{ secrets.DEEPSEEK_FLASH_MODEL }}
+      DEEPSEEK_V4_PRO_MODEL: ${{ secrets.DEEPSEEK_V4_PRO_MODEL }}
+      DEEPSEEK_JUDGE_MODEL: ${{ secrets.DEEPSEEK_JUDGE_MODEL }}
+      DEEPSEEK_FLASH_INPUT_PRICE_PER_1K_USD: ${{ secrets.DEEPSEEK_FLASH_INPUT_PRICE_PER_1K_USD }}
+      DEEPSEEK_FLASH_OUTPUT_PRICE_PER_1K_USD: ${{ secrets.DEEPSEEK_FLASH_OUTPUT_PRICE_PER_1K_USD }}
+      DEEPSEEK_V4_PRO_INPUT_PRICE_PER_1K_USD: ${{ secrets.DEEPSEEK_V4_PRO_INPUT_PRICE_PER_1K_USD }}
+      DEEPSEEK_V4_PRO_OUTPUT_PRICE_PER_1K_USD: ${{ secrets.DEEPSEEK_V4_PRO_OUTPUT_PRICE_PER_1K_USD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 检查 Secrets 是否配置
+        id: check
+        run: |
+          if [ -z "$DEEPSEEK_API_KEY" ] || [ -z "$DEEPSEEK_BASE_URL" ] || [ -z "$DEEPSEEK_FLASH_MODEL" ] || [ -z "$DEEPSEEK_V4_PRO_MODEL" ]; then
+            echo "未配置 DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL / DEEPSEEK_FLASH_MODEL / DEEPSEEK_V4_PRO_MODEL，跳过实网评测。"
+            echo "请在仓库 Settings → Secrets and variables → Actions 中添加后重新运行。"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - name: 安装依赖（按 lockfile）
+        if: steps.check.outputs.configured == 'true'
+        run: npm ci
+      - name: 实网评测（Flash + V4 Pro 双模型，含 LLM 裁判）
+        if: steps.check.outputs.configured == 'true'
+        run: npm run eval:live:no-cache
+      - name: 指标汇总
+        if: always() && steps.check.outputs.configured == 'true'
+        run: npm run metrics:live
+      - name: 阈值门禁（实网阈值）
+        if: steps.check.outputs.configured == 'true'
+        run: npm run gate:live
+      - name: 上传报告
+        if: always() && steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-report
+          path: |
+            results/live.json
+            results/live.html
+          if-no-files-found: ignore
